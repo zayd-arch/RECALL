@@ -2,55 +2,49 @@
 
 **RECALL** is an AI-powered study assistant built with Retrieval-Augmented Generation (RAG). Upload PDF documents—lecture notes, textbooks, or research papers—and generate summaries, flashcards, key takeaways, or ask targeted questions grounded directly in your material.
 
---- 
+**Live Demo:** [Open RECALL](https://skbjlcmoqbux6mjuacjhkk.streamlit.app/)
+
+---
+
 ## Motivation
 
-- Moving away from building small predictive models and exploring other applied areas that utilize Retrieval-Augmented Generation (RAG).
-- Throughout the project, I discovered the possibility of adding an LLM, evolving **RECALL** from a simple PDF digestor into an end-to-end study chatbot.
+- Transitioning from small predictive ML models toward applied LLM and Retrieval-Augmented Generation (RAG) systems.
+- Evolving **RECALL** from a basic PDF parser into an end-to-end interactive study assistant.
+- Exploring how retrieval pipelines, memory, and agentic workflows are structured in production.
 
+---
 
 ## Features
+
 - **PDF Ingestion & Parsing:** Upload one or multiple PDFs to extract, chunk, and index text automatically.
-- **Context-Aware Q&A:** Ask questions about your documents and get answers retrieved from the actual source text.
+- **Context-Aware Q&A:** Ask targeted questions and receive answers grounded in retrieved source passages.
 - **Study Material Generation:** Summarize dense chapters, extract core concepts, and generate flashcards for active recall.
-- **Interactive Web Interface:** Clean, responsive UI powered by Streamlit.
+- **Authentication & Persistence:** User registration and login backed by PostgreSQL, password hashing, and parameterized queries to prevent SQL injection.
+- **Retrieval Evaluation:** Dedicated evaluation dataset to measure and validate retrieval quality.
+- **Interactive Web Interface:** Clean, responsive UI built with Streamlit.
 
---- 
-## Installation
-### clone the repo
+---
 
-``` bash
-git clone https://github.com/zayd-arch/RAG
-cd RAG
-```
-## Install dependecies
-``` bash
-uv sync
-uv run streamlit run app.py
-```
---- 
-# Tech stack
-- **langchain:** handles the chatbot pipeline from embedding(alongside the huggingface sentence_transformer),chunking,prompting,parsing and the llm integration.
-- **streamlit:** offers a GUI chat-bot interface with ready to use widgets and simple integration with back end code and langchain and provides user session state to keep the chat history will the llm in the session.
-- **llm provider:** Groq model "openai/gpt-oss-120b"(free).
-- **ChromaDB:** free vector db.
-- **pypdf:** to read the pdfs.
+## Tech Stack
+
+- **LangChain:** Orchestrates the RAG pipeline—document parsing, prompting, LLM integration, embeddings (via HuggingFace `SentenceTransformers`), and chunking (`RecursiveCharacterTextSplitter`—chosen over semantic chunking after benchmarking showed minimal accuracy gains relative to the added latency and embedding overhead).
+- **LLM Provider:** Groq (`openai/gpt-oss-120b`).
+- **Vector Database:** ChromaDB for local vector storage and similarity search.
+- **Database & Auth:** PostgreSQL for user account persistence with hashed credentials.
+- **PDF Parsing:** `pypdf` for text extraction.
+- **Frontend:** Streamlit for the chat interface and session state management.
+
+---
 
 ## Architecture
+
 ![RECALL Architecture](imgs/architecture.jpg)
-# Live demo
-Hosted on Streamlit Community Cloud: [Open RECALL](https://skbjlcmoqbux6mjuacjhkk.streamlit.app/)
 
+---
 
+## Installation
 
-
-
-
-
-
-
-
-
-
-
-
+### 1. Clone the repository
+```bash
+git clone [https://github.com/zayd-arch/RECALL](https://github.com/zayd-arch/RECALL)
+cd RECALL
