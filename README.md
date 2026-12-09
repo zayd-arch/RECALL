@@ -22,7 +22,7 @@
 - **Authentication & Persistence:** User registration and login backed by PostgreSQL, password hashing, and parameterized queries to prevent SQL injection.
 - **Retrieval Evaluation:** Dedicated evaluation dataset to measure and validate retrieval quality.
 - **Interactive Web Interface:** Clean, responsive UI built with Streamlit.
-
+- **Hybrid Retrieval (Dense + BM25):** Combines semantic vector search with lexical BM25 matching (returning structured result dicts) to improve recall on both conceptual queries and exact terms.
 ---
 
 ## Tech Stack
@@ -33,7 +33,7 @@
 - **Database & Auth:** PostgreSQL for user account persistence with hashed credentials.
 - **PDF Parsing:** `pypdf` for text extraction.
 - **Frontend:** Streamlit for the chat interface and session state management.
-
+- **Retrieval & Indexing:** Dense embeddings via HuggingFace `SentenceTransformers` + ChromaDB paired with **BM25** lexical search for hybrid retrieval.
 ---
 
 ## Architecture
