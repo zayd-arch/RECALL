@@ -37,7 +37,7 @@
 ---
 
 ## Architecture
-
+- to be updated to include new feature later
 ![RECALL Architecture](imgs/architecture.jpg)
 
 ---
@@ -46,5 +46,8 @@
 
 ### 1. Clone the repository
 ```bash
-git clone [https://github.com/zayd-arch/RECALL](https://github.com/zayd-arch/RECALL)
+git clone (https://github.com/zayd-arch/RECALL)
 cd RECALL
+
+
+
