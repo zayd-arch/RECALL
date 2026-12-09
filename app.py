@@ -9,7 +9,7 @@ from indexing import trust_the_process
 from querying import query
 <<<<<<< HEAD
 
-st.title("RECALL your AI study Assistant")
+st.title("RECALL")
 
 if "GROQ_API_KEY" in st.secrets and "GROQ_API_KEY" not in os.environ:
     os.environ["GROQ_API_KEY"] = st.secrets["GROQ_API_KEY"]
