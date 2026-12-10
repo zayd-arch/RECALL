@@ -7,7 +7,6 @@ from langchain_groq import ChatGroq
 from auth import login_page
 from indexing import trust_the_process
 from querying import query
-<<<<<<< HEAD
 
 st.title("RECALL")
 
@@ -15,9 +14,7 @@ if "GROQ_API_KEY" in st.secrets and "GROQ_API_KEY" not in os.environ:
     os.environ["GROQ_API_KEY"] = st.secrets["GROQ_API_KEY"]
 
 llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0)
-=======
 from register import register_page
->>>>>>> d39cedf (added auth and login page)
 
 
 def recall_page():
@@ -61,7 +58,6 @@ def recall_page():
     if "indexed" not in st.session_state:
         st.session_state.indexed = set()
 
-<<<<<<< HEAD
 if user_input:
     # index a new PDF
     if user_input.files:
@@ -87,13 +83,11 @@ if user_input:
                                "history":st.session_state.messages[:-1],
                                 "question": user_input.text},
                               )
-=======
     for m in st.session_state.messages:
         with st.chat_message(m["role"]):
             st.markdown(m["content"])
 
     user_input = st.chat_input("", accept_file=True, file_type=["pdf"])
->>>>>>> d39cedf (added auth and login page)
 
     if user_input:
         # 1) index a new PDF
