@@ -41,9 +41,8 @@
 
 ## Architecture
 
-- *To be updated with the latest auth, persistence, and sidebar flow.*
 
-![RECALL Architecture](imgs/archi_last.jpeg)
+![RECALL Architecture](mermaid-diagram.png)
 
 ---
 
