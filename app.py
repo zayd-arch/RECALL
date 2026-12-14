@@ -3,12 +3,12 @@ import streamlit as st
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_groq import ChatGroq
-import psycopg
 from auth import login_page
 from indexing import trust_the_process
 from querying import query
 from register import register_page
 
+from db import get_conn
 
 
 def recall_page():
@@ -76,7 +76,7 @@ def recall_page():
 
         #storing conversion subject to to get id_convo to later use for fetching messages
         if id_usr is not None:
-            with psycopg.connect("dbname=login user=zayd") as conn:
+            with get_conn() as conn:
                 with conn.cursor() as curr:
                     if st.session_state['activate_convo_id'] is None:
                         curr.execute('''insert into conversation(id_usr,subject)values(%s,%s) returning id_convo''',
@@ -120,7 +120,7 @@ def recall_page():
             with st.chat_message("assistant"):
                 st.markdown(answer)
             if id_usr is not None and convo_id is not None:
-                with psycopg.connect('dbname=login user=zayd')as conn:
+                with get_conn()as conn:
                     with conn.cursor() as curr:
                         curr.execute(
                             '''INSERT INTO messages (id_convo,role,content,model,sources)VALUES(%s,%s,%s,%s,%s)''',
@@ -139,8 +139,9 @@ def recall_page():
         st.divider()
 
         id_usr = st.session_state.get("user_id")
+        convos=[]
         if id_usr is not None:
-            with psycopg.connect("dbname=login user=zayd") as conn:
+            with get_conn() as conn:
                 with conn.cursor() as curr:
                     curr.execute(
                         """
@@ -179,7 +180,7 @@ def recall_page():
                 width="stretch",
             ):
                 st.session_state["activate_convo_id"] = convo_id
-                with psycopg.connect("dbname=login user=zayd") as conn:
+                with get_conn() as conn:
                     with conn.cursor() as curr:
                         curr.execute(
                             """
