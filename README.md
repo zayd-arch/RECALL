@@ -42,7 +42,7 @@
 ## Architecture
 
 
-![RECALL Architecture](mermaid-diagram.png)
+![RECALL Architecture](imgs/mermaid-diagram.png)
 
 ---
 
