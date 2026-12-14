@@ -3,22 +3,24 @@ import streamlit as st
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_groq import ChatGroq
-
+import psycopg
 from auth import login_page
 from indexing import trust_the_process
 from querying import query
-
-st.title("RECALL")
-
-if "GROQ_API_KEY" in st.secrets and "GROQ_API_KEY" not in os.environ:
-    os.environ["GROQ_API_KEY"] = st.secrets["GROQ_API_KEY"]
-
-llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0)
 from register import register_page
 
 
+
 def recall_page():
-    st.title("RECALL your AI study buddy")
+    st.title("RECALL")
+    if "user_id" not in st.session_state:
+        st.session_state["user_id"] = None
+    if "activate_convo_id" not in st.session_state:
+        st.session_state["activate_convo_id"] = None
+    if "messages" not in st.session_state:
+        st.session_state.messages = []
+    if "indexed" not in st.session_state:
+        st.session_state.indexed = set()
 
     if "GROQ_API_KEY" in st.secrets and "GROQ_API_KEY" not in os.environ:
         os.environ["GROQ_API_KEY"] = st.secrets["GROQ_API_KEY"]
@@ -53,74 +55,77 @@ def recall_page():
     ])
     chain = qa_prompt | llm | StrOutputParser()
 
-    if "messages" not in st.session_state:
-        st.session_state.messages = []
-    if "indexed" not in st.session_state:
-        st.session_state.indexed = set()
-
-if user_input:
-    # index a new PDF
-    if user_input.files:
-        f = user_input.files[0]
-        if f.name not in st.session_state.indexed:
-            with st.spinner("Indexing..."):
-                trust_the_process(f)
-            st.session_state.indexed.add(f.name)
-            st.toast("PDF indexed")
-
-    # answer a question
-    if user_input.text:
-        st.session_state.messages.append({"role": "user", "content": user_input.text})
-        with st.chat_message("user"):
-            st.markdown(user_input.text)
-        standalone = rewriter.invoke({
-            "history": st.session_state.messages[:-1],
-            "question": user_input.text,
-        })
-        docs = query(standalone)
-        context = "\n\n".join(d.page_content for d in docs)
-        answer = chain.invoke({"context": context,
-                               "history":st.session_state.messages[:-1],
-                                "question": user_input.text},
-                              )
-    for m in st.session_state.messages:
-        with st.chat_message(m["role"]):
-            st.markdown(m["content"])
+    for msg in st.session_state.messages:
+        with st.chat_message(msg['role']):
+            st.markdown(msg['content'])
 
     user_input = st.chat_input("", accept_file=True, file_type=["pdf"])
 
     if user_input:
+        id_usr = st.session_state.get("user_id")
+        convo_id = st.session_state.get("activate_convo_id")
+
+        uploaded_file=user_input.files[0] if user_input.files else None
+        sources_val=uploaded_file.name if uploaded_file  else None
+
         # 1) index a new PDF
-        if user_input.files:
-            f = user_input.files[0]
-            if f.name not in st.session_state.indexed:
-                with st.spinner("Indexing..."):
-                    trust_the_process(f)
-                st.session_state.indexed.add(f.name)
-                st.toast("PDF indexed")
+        if uploaded_file is not None and uploaded_file.name not in st.session_state.indexed:
+            with st.spinner('processing'):
+                st.session_state["retriever"]=trust_the_process(uploaded_file)
+            st.session_state.indexed.add(uploaded_file.name)
+
+        #storing conversion subject to to get id_convo to later use for fetching messages
+        if id_usr is not None:
+            with psycopg.connect("dbname=login user=zayd") as conn:
+                with conn.cursor() as curr:
+                    if st.session_state['activate_convo_id'] is None:
+                        curr.execute('''insert into conversation(id_usr,subject)values(%s,%s) returning id_convo''',
+                                    (id_usr,'new chat'),
+                        )
+                        row=curr.fetchone()
+                        if row is not None:
+                            st.session_state['activate_convo_id']=row[0]
+                    convo_id=st.session_state['activate_convo_id']
+                    if user_input.text:
+                        #now for messages to be stored
+                        curr.execute('''insert into messages(id_convo,role,content,model,sources) values (%s,%s,%s,%s,%s) RETURNING content''',
+                                    (convo_id,'user',user_input.text,llm.model_name,sources_val),
+                                    )
 
         # 2) answer a question
         if user_input.text:
+
+
             st.session_state.messages.append({"role": "user", "content": user_input.text})
             with st.chat_message("user"):
                 st.markdown(user_input.text)
-            standalone = rewriter.invoke({
-                "history": st.session_state.messages[:-1],
-                "question": user_input.text,
-            })
-            docs = query(standalone)
-            context = "\n\n".join(d.page_content for d in docs)
-            answer = chain.invoke({
-                "context": context,
-                "history": st.session_state.messages[:-1],
-                "question": user_input.text,
-            })
+
+            retriever=st.session_state.get("retriever")
+            if retriever is None:
+                answer="please upload a pdf first"
+            else:
+                standalone = rewriter.invoke({
+                    "history": st.session_state.messages[:-1],
+                    "question": user_input.text,
+                })
+                docs = query(retriever,standalone)
+                context = "\n\n".join(d.page_content for d in docs)
+                answer = chain.invoke({
+                    "context": context,
+                    "history": st.session_state.messages[:-1],
+                    "question": user_input.text,
+                })
 
             st.session_state.messages.append({"role": "assistant", "content": answer})
             with st.chat_message("assistant"):
                 st.markdown(answer)
-
-
+            if id_usr is not None and convo_id is not None:
+                with psycopg.connect('dbname=login user=zayd')as conn:
+                    with psycopg.cursor() as curr:
+                        curr.execute(
+                            '''INSERT INTO messages (id_convo,role,content,model,sources)VALUES(%s,%s,%s,%s,%s)''',
+                                (convo_id,'assistant',answer,llm.model_name,sources_val),
+                                )
 def main():
     st.session_state.pop("runpage", None)
 
