@@ -6,7 +6,6 @@ DB_DSN = "dbname=login user=zayd"
 
 
 def _check_credentials(email: str, password: str) -> tuple[str, int | None]:
-    """Returns ('recall', user_id), ('register', None), or ('invalid', None)."""
     with psycopg.connect(DB_DSN) as conn:
         with conn.cursor() as curr:
             curr.execute(

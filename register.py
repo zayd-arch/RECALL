@@ -20,19 +20,12 @@ def register_page():
 
         
         passwordhash=bcrypt.hashpw(mdp.encode('utf-8'),bcrypt.gensalt()).decode('utf-8')
-        try:
-            with psycopg.connect('dbname=login user=zayd')as conn:
-                with conn.cursor() as curr:
-                    curr.execute(
-                        '''INSERT INTO  auth (email,passwordhash)VALUES(%s,%s)''',
-                        (email,passwordhash)
+        with psycopg.connect('dbname=login user=zayd')as conn:
+            with conn.cursor() as curr:
+                curr.execute(
+                    '''INSERT INTO  auth (email,passwordhash)VALUES(%s,%s)''',
+                    (email,passwordhash)
                     )
-            st.session_state.stage='login'
-            st.rerun()
-        except psycopg.errors.UniqueViolation:
-            st.error("email already registered")
-        except Exception as e:
-            st.error(f'Database error{e}')
-    if st.button('back to login',key='button_back_login'):
-        st.session_state.page='login'
-        st.rerun()
+            new_user_id=curr.fetchone()[0]
+        conn.commit()
+        return new_user_id
