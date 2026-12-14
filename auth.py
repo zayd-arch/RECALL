@@ -1,12 +1,9 @@
 import bcrypt
-import psycopg
 import streamlit as st
-
-DB_DSN = "dbname=login user=zayd"
-
+from db import get_conn
 
 def _check_credentials(email: str, password: str) -> tuple[str, int | None]:
-    with psycopg.connect(DB_DSN) as conn:
+    with get_conn() as conn:
         with conn.cursor() as curr:
             curr.execute(
                 "SELECT id, passwordhash FROM auth WHERE email = %s",
@@ -51,7 +48,7 @@ def login_page():
             else:
                 st.error("Incorrect Password")
         except Exception as e:
-            st.error(f"Database error: {e}")
+            st.error(f"something went wrong please try again")
 
     if st.button("Create an account", key="btn_go_register"):
         st.session_state.page = "register"
