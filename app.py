@@ -121,11 +121,84 @@ def recall_page():
                 st.markdown(answer)
             if id_usr is not None and convo_id is not None:
                 with psycopg.connect('dbname=login user=zayd')as conn:
-                    with psycopg.cursor() as curr:
+                    with conn.cursor() as curr:
                         curr.execute(
                             '''INSERT INTO messages (id_convo,role,content,model,sources)VALUES(%s,%s,%s,%s,%s)''',
                                 (convo_id,'assistant',answer,llm.model_name,sources_val),
                                 )
+
+
+    with st.sidebar:
+        st.subheader("Chats")
+
+        if st.button("New chat", key="btn_new_chat", type="primary", width="stretch"):
+            st.session_state["activate_convo_id"] = None
+            st.session_state.messages = []
+            st.rerun()
+
+        st.divider()
+
+        id_usr = st.session_state.get("user_id")
+        if id_usr is not None:
+            with psycopg.connect("dbname=login user=zayd") as conn:
+                with conn.cursor() as curr:
+                    curr.execute(
+                        """
+                        SELECT c.id_convo, c.subject, (
+                            SELECT m.content
+                            FROM messages m
+                            WHERE m.id_convo = c.id_convo AND m.role = 'user'
+                            ORDER BY m.id_msg ASC
+                            LIMIT 1
+                        ) AS first_prompt
+                        FROM conversation c
+                        WHERE c.id_usr = %s
+                        ORDER BY c.id_convo DESC
+                        """,
+                        (id_usr,),
+                    )
+                    convos = curr.fetchall()
+
+        active_id = st.session_state.get("activate_convo_id")
+
+        for convo_id, subject, first_prompt in convos:
+            if subject and subject.strip().lower() != "new chat":
+                label = subject.strip()
+            elif first_prompt:
+                label = first_prompt.strip().replace("\n", " ")[:32]
+            else:
+                label = f"Chat #{convo_id}"
+
+            if active_id == convo_id:
+                label = f"▸ {label}"
+
+            if st.button(
+                label,
+                key=f"convo_{convo_id}",
+                type="tertiary",
+                width="stretch",
+            ):
+                st.session_state["activate_convo_id"] = convo_id
+                with psycopg.connect("dbname=login user=zayd") as conn:
+                    with conn.cursor() as curr:
+                        curr.execute(
+                            """
+                            SELECT role, content
+                            FROM messages
+                            WHERE id_convo = %s
+                            ORDER BY id_msg ASC
+                            """,
+                            (convo_id,),
+                        )
+                        rows = curr.fetchall()
+
+                st.session_state.messages = [
+                    {"role": role, "content": content} for role, content in rows
+                ]
+                st.rerun()
+
+
+
 def main():
     st.session_state.pop("runpage", None)
 
