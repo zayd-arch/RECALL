@@ -3,8 +3,6 @@ from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_chroma import Chroma
-from langchain_community.retrievers import BM25Retriever
-from langchain_classic.retrievers import EnsembleRetriever
 
 
 def trust_the_process(pdf, collection_name: str = "my_app_docs"):
@@ -34,7 +32,8 @@ def trust_the_process(pdf, collection_name: str = "my_app_docs"):
     db = Chroma(
         collection_name=collection_name,
         embedding_function=embeddings,
-        persist_directory="./chroma_langchain_db",
+        collection_metadata={"hnsw:space":"cosine"},
+        persist_directory='./chroma_langchain_db',
     )
 
     # 5. Store embeddings — pass ids so re-uploads don't duplicate
@@ -43,13 +42,5 @@ def trust_the_process(pdf, collection_name: str = "my_app_docs"):
         batch = chunks[i:i+BATCH]
         db.add_documents(batch, ids=[c.metadata["id_chunk"] for c in batch])
 
-    # 6. BM25 on the SAME chunks
-    bm25 = BM25Retriever.from_documents(chunks)
-    bm25.k = 5
 
-    # 7. Hybrid
-    hybrid = EnsembleRetriever(
-        retrievers=[bm25, db.as_retriever(search_kwargs={"k": 5})],
-        weights=[0.4, 0.6],
-    )
-    return hybrid
+    return chunks
