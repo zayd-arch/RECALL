@@ -2,16 +2,25 @@ import os
 import streamlit as st
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+from langchain_classic.retrievers import EnsembleRetriever
+from langchain_community.retrievers import BM25Retriever
 from langchain_groq import ChatGroq
+from langchain_huggingface import HuggingFaceEmbeddings
+
 from auth import login_page
 from indexing import trust_the_process
 from querying import query
 from register import register_page
+from querying import v_store, load_docs, build_hybrid, query
+
 
 from db import get_conn
 
 
 def recall_page():
+
+    EMBEDDING = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+
     st.title("RECALL")
     if "user_id" not in st.session_state:
         st.session_state["user_id"] = None
@@ -65,14 +74,25 @@ def recall_page():
         id_usr = st.session_state.get("user_id")
         convo_id = st.session_state.get("activate_convo_id")
 
+
         uploaded_file=user_input.files[0] if user_input.files else None
+
         sources_val=uploaded_file.name if uploaded_file  else None
 
         # 1) index a new PDF
         if uploaded_file is not None and uploaded_file.name not in st.session_state.indexed:
             with st.spinner('processing'):
-                st.session_state["retriever"]=trust_the_process(uploaded_file)
+
+                chunks=trust_the_process(uploaded_file)
+
+                vdb=v_store(EMBEDDING)
+
+                docs=load_docs(vdb)
+
+                st.session_state["retriever"]=build_hybrid(vdb,docs)
+
             st.session_state.indexed.add(uploaded_file.name)
+
 
         #storing conversion subject to to get id_convo to later use for fetching messages
         if id_usr is not None:
