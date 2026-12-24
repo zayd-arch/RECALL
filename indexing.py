@@ -3,10 +3,14 @@ from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_chroma import Chroma
+from langchain_groq import ChatGroq
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+import os
 
+api_key = os.environ.get("context_ret") or os.environ.get("GROQ_API_KEY")
 
 def trust_the_process(pdf, collection_name: str = "my_app_docs"):
-
     # 1. Extract PDF text
     reader = PdfReader(pdf)
     docs = [
@@ -25,22 +29,67 @@ def trust_the_process(pdf, collection_name: str = "my_app_docs"):
     for c in chunks:
         c.metadata["id_chunk"] = f"{c.metadata['page']}_{c.metadata['start_index']}"
 
-    # 3. Embeddings
-    embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+    # 3. Contextual retrieval (prepend short context to chunks)
+    llm = ChatGroq(
+        model="openai/gpt-oss-120b",
+        temperature=0,
+        api_key=api_key,
+    )
+    context_prompt = ChatPromptTemplate.from_messages([
+        (
+            "system",
+            "Write a 1-2 sentence succinct context situating the chunk within the document "
+            "for retrieval. No preamble. If impossible, output SKIP.",
+        ),
+        (
+            "human",
+            "<document>\n{whole_document}\n</document>\n\n"
+            "<chunk>\n{chunk_content}\n</chunk>",
+        ),
+    ])
+    chain = context_prompt | llm | StrOutputParser()
 
-    # 4. ChromaDB
+    # Cap whole_document text to avoid TPM spikes on large PDFs
+    doc_preview = "\n\n".join(
+        f"[Page {d.metadata['page']}] {d.page_content}" for d in docs
+    )[:24000]
+
+    contextual_docs = []
+    for chunk in chunks:
+        context = chain.invoke({
+            "whole_document": doc_preview,
+            "chunk_content": chunk.page_content,
+        }).strip()
+
+        use_context = bool(context) and context.upper() != "SKIP"
+        merged_text = (
+            f"{context}\n\n{chunk.page_content}" if use_context else chunk.page_content
+        )
+
+        contextual_docs.append(
+            Document(
+                page_content=merged_text,
+                metadata={
+                    **chunk.metadata,
+                    "original_content": chunk.page_content,
+                    "context_added": use_context,
+                },
+            )
+        )
+
+    # 4. Embeddings & ChromaDB
+    embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
     db = Chroma(
         collection_name=collection_name,
         embedding_function=embeddings,
-        collection_metadata={"hnsw:space":"cosine"},
-        persist_directory='./chroma_langchain_db',
+        collection_metadata={"hnsw:space": "cosine"},
+        persist_directory="./chroma_langchain_db",
     )
 
     # 5. Store embeddings — pass ids so re-uploads don't duplicate
     BATCH = 128
-    for i in range(0, len(chunks), BATCH):
-        batch = chunks[i:i+BATCH]
+    for i in range(0, len(contextual_docs), BATCH):
+        batch = contextual_docs[i:i + BATCH]
         db.add_documents(batch, ids=[c.metadata["id_chunk"] for c in batch])
 
-
-    return chunks
+    return contextual_docs
