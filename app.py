@@ -2,8 +2,6 @@ import os
 import streamlit as st
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
-from langchain_classic.retrievers import EnsembleRetriever
-from langchain_community.retrievers import BM25Retriever
 from langchain_groq import ChatGroq
 from langchain_huggingface import HuggingFaceEmbeddings
 
@@ -11,7 +9,7 @@ from auth import login_page
 from indexing import trust_the_process
 from querying import query
 from register import register_page
-from querying import v_store, load_docs, build_hybrid, query
+from querying import v_store, load_docs, build_hybrid, query,rerank
 
 
 from db import get_conn
@@ -91,6 +89,7 @@ def recall_page():
 
                 st.session_state["retriever"]=build_hybrid(vdb,docs)
 
+
             st.session_state.indexed.add(uploaded_file.name)
 
 
@@ -128,7 +127,8 @@ def recall_page():
                     "history": st.session_state.messages[:-1],
                     "question": user_input.text,
                 })
-                docs = query(retriever,standalone)
+                rerank_ret=rerank(st.session_state["retriever"])
+                docs = query(rerank_ret,standalone)
                 context = "\n\n".join(d.page_content for d in docs)
                 answer = chain.invoke({
                     "context": context,
