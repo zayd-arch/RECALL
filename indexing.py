@@ -8,7 +8,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 import os
 
-api_key = os.environ.get("context_ret") or os.environ.get("GROQ_API_KEY")
+api_key = os.environ.get("context_ret")
 
 def trust_the_process(pdf, collection_name: str = "my_app_docs"):
     # 1. Extract PDF text
