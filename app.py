@@ -7,7 +7,7 @@ from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_community.cross_encoders import HuggingFaceCrossEncoder
 
 from auth import login_page
-from indexing import trust_the_process
+from indexing import index_pdf
 from register import register_page
 from querying import v_store, load_docs, build_hybrid, query,rerank
 
@@ -100,7 +100,7 @@ def recall_page():
         if uploaded_file is not None and uploaded_file.name not in st.session_state.indexed:
             with st.spinner('processing'):
 
-                chunks=trust_the_process(uploaded_file,collection,EMBEDDING)
+                index_pdf(uploaded_file,collection,EMBEDDING)
                 st.session_state["retriever"]=building_ret(EMBEDDING,collection)
 
             st.session_state.indexed.add(uploaded_file.name)
