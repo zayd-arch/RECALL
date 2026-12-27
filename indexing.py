@@ -1,7 +1,6 @@
 from pypdf import PdfReader
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_chroma import Chroma
 from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
@@ -16,7 +15,7 @@ load_dotenv()
 
 
 
-def trust_the_process(pdf, collection_name,embeddings):
+def index_pdf(pdf, collection_name,embeddings):
     api_key = os.environ.get("context_ret")
 
     if not api_key:
@@ -71,13 +70,15 @@ def trust_the_process(pdf, collection_name,embeddings):
     )[:8000] #cuts inpu tokens by 3X
 
 
-    contextual_docs = []
-    for chunk in chunks:
-        context = chain.invoke({
-            "whole_document": doc_preview,
-            "chunk_content": chunk.page_content,
-        }).strip()
+    inputs = [
+        {"whole_document": doc_preview, "chunk_content": c.page_content}
+        for c in chunks
+    ]
+    contexts = chain.batch(inputs, config={"max_concurrency": 4})
 
+    contextual_docs = []
+    for chunk, context in zip(chunks, contexts):
+        context = context.strip()
         use_context = bool(context) and context.upper() != "SKIP"
         merged_text = (
             f"{context}\n\n{chunk.page_content}" if use_context else chunk.page_content
@@ -92,7 +93,7 @@ def trust_the_process(pdf, collection_name,embeddings):
                     "context_added": use_context,
                 },
             )
-)
+        )
 
 
     # 4. Embeddings & ChromaDB
