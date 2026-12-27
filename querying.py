@@ -2,10 +2,8 @@
 from langchain_core.documents import Document
 from langchain_community.retrievers import BM25Retriever
 from langchain_chroma import Chroma
-from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_classic.retrievers import EnsembleRetriever
 from langchain_classic.retrievers.document_compressors import CrossEncoderReranker
-from langchain_community.cross_encoders import HuggingFaceCrossEncoder
 from langchain_classic.retrievers.contextual_compression import ContextualCompressionRetriever
 
 
