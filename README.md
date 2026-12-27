@@ -1,3 +1,5 @@
+- needs updating
+
 # RECALL
 
 **RECALL** is a RAG-powered document Q&A and study app built with Streamlit. Upload PDF documents—lecture notes, textbooks, or research papers—and generate summaries, flashcards, key takeaways, or ask targeted questions grounded directly in your material.
@@ -32,7 +34,7 @@
 - **LangChain:** Orchestrates the RAG pipeline—prompting, LLM calls, embeddings (via HuggingFace `SentenceTransformers`), and chunking (`RecursiveCharacterTextSplitter`, chosen over semantic chunking after benchmarking showed minimal accuracy gains relative to added latency and embedding overhead).
 - **LLM Provider:** Groq (`openai/gpt-oss-120b`).
 - **Vector Store:** ChromaDB (in-memory collection per session to keep uploaded PDF context isolated).
-- **Database & Auth:** PostgreSQL (`auth`, `conversation`, and `messages` tables) for user credentials (`bcrypt`), conversation subjects, and message history.
+- **Database & Auth:** PostgreSQL (`auth`, `conversation`, and `messages` tables) for user credentials (`bcrypt`), conversation subjects, and message history(hosted on[Neon](https://neon.tech).
 - **PDF Parsing:** `pypdf` for text extraction.
 - **Frontend:** Streamlit for the chat interface, sidebar history, and session state management.
 - **Retrieval & Indexing:** Dense embeddings via HuggingFace `SentenceTransformers` + ChromaDB paired with **BM25** lexical search for hybrid retrieval.
