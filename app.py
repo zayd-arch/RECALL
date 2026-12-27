@@ -4,21 +4,35 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_groq import ChatGroq
 from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_community.cross_encoders import HuggingFaceCrossEncoder
 
 from auth import login_page
 from indexing import trust_the_process
-from querying import query
 from register import register_page
 from querying import v_store, load_docs, build_hybrid, query,rerank
-
 
 from db import get_conn
 
 
+@st.cache_resource
+def get_embed():
+    EMBEDDING = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+    return EMBEDDING
+
+def building_ret(embedding, collection):
+    vdb = v_store(embedding, collection)
+    docs = load_docs(vdb)
+    if not docs:
+        return None
+    return rerank(build_hybrid(vdb, docs), get_cross_encoder())
+
+@st.cache_resource
+def get_cross_encoder():
+    return HuggingFaceCrossEncoder(model_name="BAAI/bge-reranker-base")
+
 def recall_page():
 
-    EMBEDDING = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
-
+    EMBEDDING=get_embed()
     st.title("RECALL")
     if "user_id" not in st.session_state:
         st.session_state["user_id"] = None
@@ -28,6 +42,7 @@ def recall_page():
         st.session_state.messages = []
     if "indexed" not in st.session_state:
         st.session_state.indexed = set()
+
 
     if "GROQ_API_KEY" in st.secrets and "GROQ_API_KEY" not in os.environ:
         os.environ["GROQ_API_KEY"] = st.secrets["GROQ_API_KEY"]
@@ -68,6 +83,10 @@ def recall_page():
 
     user_input = st.chat_input("", accept_file=True, file_type=["pdf"])
 
+    collection = f"user_{st.session_state['user_id']}"
+    if st.session_state.get("retriever_for") != collection:
+        st.session_state["retriever"] = building_ret(EMBEDDING, collection)
+        st.session_state["retriever_for"] = collection
     if user_input:
         id_usr = st.session_state.get("user_id")
         convo_id = st.session_state.get("activate_convo_id")
@@ -81,14 +100,8 @@ def recall_page():
         if uploaded_file is not None and uploaded_file.name not in st.session_state.indexed:
             with st.spinner('processing'):
 
-                chunks=trust_the_process(uploaded_file)
-
-                vdb=v_store(EMBEDDING)
-
-                docs=load_docs(vdb)
-
-                st.session_state["retriever"]=build_hybrid(vdb,docs)
-
+                chunks=trust_the_process(uploaded_file,collection,EMBEDDING)
+                st.session_state["retriever"]=building_ret(EMBEDDING,collection)
 
             st.session_state.indexed.add(uploaded_file.name)
 
@@ -127,8 +140,7 @@ def recall_page():
                     "history": st.session_state.messages[:-1],
                     "question": user_input.text,
                 })
-                rerank_ret=rerank(st.session_state["retriever"])
-                docs = query(rerank_ret,standalone)
+                docs = query(retriever,standalone)
                 context = "\n\n".join(d.page_content for d in docs)
                 answer = chain.invoke({
                     "context": context,
