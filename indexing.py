@@ -6,11 +6,21 @@ from langchain_chroma import Chroma
 from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
+import hashlib
 import os
 
-api_key = os.environ.get("context_ret")
 
-def trust_the_process(pdf, collection_name: str = "my_app_docs"):
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
+
+def trust_the_process(pdf, collection_name,embeddings):
+    api_key = os.environ.get("context_ret")
+
+    if not api_key:
+        raise ValueError("context_ret not found in environment or .env file")
     # 1. Extract PDF text
     reader = PdfReader(pdf)
     docs = [
@@ -26,8 +36,9 @@ def trust_the_process(pdf, collection_name: str = "my_app_docs"):
         chunk_size=1000, chunk_overlap=200, add_start_index=True,
     )
     chunks = splitter.split_documents(docs)
+    file_hash = hashlib.sha256(pdf.getvalue()).hexdigest()[:16]
     for c in chunks:
-        c.metadata["id_chunk"] = f"{c.metadata['page']}_{c.metadata['start_index']}"
+        c.metadata["id_chunk"] = f"{file_hash}_{c.metadata['page']}_{c.metadata['start_index']}"
 
     # 3. Contextual retrieval (prepend short context to chunks)
     llm = ChatGroq(
@@ -78,7 +89,6 @@ def trust_the_process(pdf, collection_name: str = "my_app_docs"):
         )
 
     # 4. Embeddings & ChromaDB
-    embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
     db = Chroma(
         collection_name=collection_name,
         embedding_function=embeddings,
