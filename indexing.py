@@ -42,9 +42,14 @@ def trust_the_process(pdf, collection_name,embeddings):
 
     # 3. Contextual retrieval (prepend short context to chunks)
     llm = ChatGroq(
-        model="openai/gpt-oss-120b",
+        model="openai/gpt-oss-20b",
+        reasoning_effort="low",
+        max_tokens=1024,
         temperature=0,
         api_key=api_key,
+        reasoning_format="hidden",
+        timeout=30,
+        max_retries=1,
     )
     context_prompt = ChatPromptTemplate.from_messages([
         (
@@ -63,7 +68,8 @@ def trust_the_process(pdf, collection_name,embeddings):
     # Cap whole_document text to avoid TPM spikes on large PDFs
     doc_preview = "\n\n".join(
         f"[Page {d.metadata['page']}] {d.page_content}" for d in docs
-    )[:24000]
+    )[:8000] #cuts inpu tokens by 3X
+
 
     contextual_docs = []
     for chunk in chunks:
@@ -86,7 +92,8 @@ def trust_the_process(pdf, collection_name,embeddings):
                     "context_added": use_context,
                 },
             )
-        )
+)
+
 
     # 4. Embeddings & ChromaDB
     db = Chroma(
