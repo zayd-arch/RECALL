@@ -67,7 +67,7 @@ def index_pdf(pdf, collection_name,embeddings):
     # Cap whole_document text to avoid TPM spikes on large PDFs
     doc_preview = "\n\n".join(
         f"[Page {d.metadata['page']}] {d.page_content}" for d in docs
-    )[:8000] #cuts inpu tokens by 3X
+    )[:2000] #cuts inpu tokens by 3X
 
 
     inputs = [
