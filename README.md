@@ -45,11 +45,36 @@
 
 ---
 
+## Retrieval Evaluation
+
+`eval.py` benchmarks the retrieval pipeline using `100` questions (`NUM_QUESTIONS = 100`) from [`DigiGreen/human_curated_qa_dataset`](https://huggingface.co/datasets/DigiGreen/human_curated_qa_dataset) (`train` split). It builds the hybrid retriever over the dataset answers in ChromaDB (`eval_collection`, `all-MiniLM-L6-v2` embeddings) and BM25 (`k=6` each, weights `[0.6, 0.4]`), reranks candidates with `BAAI/bge-reranker-base`, and computes **Hit Rate@k** and **MRR@k** for `k ∈ {1, 3, 5}` by matching the gold answer hash (`hash_text`).
+
+### Results (100 questions)
+
+| k | Baseline Hit Rate | Reranker Hit Rate | Baseline MRR | Reranker MRR |
+| - | :---------------: | :---------------: | :----------: | :----------: |
+| 1 | 0.580 | **0.730** (+0.150) | 0.580 | **0.730** (+0.150) |
+| 3 | 0.870 | **0.920** (+0.050) | 0.718 | **0.822** (+0.104) |
+| 5 | 0.930 | **0.940** (+0.010) | 0.732 | **0.827** (+0.095) |
+
+*Baseline:* hybrid retrieval (ChromaDB + BM25) without reranking. *Reranker:* hybrid retrieval followed by `BAAI/bge-reranker-base`.
+
+### Running the evaluation
+
+With the `eval_collection` ChromaDB collection already populated under `./chroma_langchain_db`:
+
+```bash
+uv run python eval.py
+```
+
+---
+
 ## Project Structure
 
 - `app.py` — Streamlit UI, session handling, query rewriting, QA chain, and sidebar chat history
 - `indexing.py` — PDF extraction, chunking, contextual retrieval (`index_pdf`), and ChromaDB storage
 - `querying.py` — Hybrid retrieval (ChromaDB + BM25) and cross-encoder reranking
+- `eval.py` — Retrieval evaluation script measuring Hit Rate@k and MRR@k on `DigiGreen/human_curated_qa_dataset`
 - `auth.py` — Login page and `bcrypt` credential verification
 - `register.py` — User registration page
 - `db.py` — PostgreSQL connection helper (`st.secrets` with env fallback)
